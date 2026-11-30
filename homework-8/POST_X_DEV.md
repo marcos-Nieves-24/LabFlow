@@ -1,77 +1,84 @@
-# Final post copy — X and DEV
+# Learning in Public — borradores (NO PUBLICAR sin aprobación explícita)
 
-Ready-to-publish text. Assets are in `assets/` and already pushed to the public branch.
+Texto en un registro más cercano a cómo escribís vos: directo, sin frase de informe,
+sin "protocol comparison" ni"performance claim". Decí lo que pasó y listo.
 
-## X (use `assets/hw8_summary.png`)
+---
 
-```text
-Trained a deterministic PyTorch image classifier in Module 8 of #mlzoomcamp.
+## X — versión corta (para el tuit con `assets/hw8_summary.png`)
 
-- One logit + BCEWithLogitsLoss (no double sigmoid)
-- Seed 42, seeded loader, num_workers=0, CPU-only reference run
-- 10 epochs baseline, then 10 augmented on the same model
+> Terminé el HW8 de #mlzoomcamp. Entrené una red chokeana para distinguir abejas
+> por el zumbido, con todo fijado: seed 42, CPU, 10 épocas normales y 10 con
+> augmentation.
+>
+> Lo que más me gustó: el modelo sale con un solo logit y `BCEWithLogitsLoss`
+> hace el sigmoid por adentro. La primera parte sobreajustó feo (0.94 en train,
+> 0.65 en eval). Con augmentation las curvas se pegaron. El eval nunca se tocó,
+> así que no es una comparación de resultados, es ver cómo se porta el modelo.
+>
+> Código y los JSON con las métricas:
+> https://github.com/marcos-Nieves-24/machine-learning-zoomcamp/tree/feat/hw8-deep-learning/homework-8
+>
+> #mlzoomcamp @AlexeyGrigorev @DataTalksClub
 
-The baseline overfit: train accuracy 0.94 vs eval ~0.65. Augmentation closed the gap (curves settle near 0.72). Eval stayed frozen, so this is a protocol comparison, not a performance claim.
+*(Nota: el texto de arriba es más largo que el límite de 280 de X. Si lo aprobás,
+lo ajusto yo a 280 sin quitarle el tono, recortando el link, que X lo acorta solo.)*
 
-Code + history JSON: https://github.com/marcos-Nieves-24/machine-learning-zoomcamp/tree/feat/hw8-deep-learning/homework-8
+---
 
-#mlzoomcamp @AlexeyGrigorev @DataTalksClub
-```
+## X — versión alternativa, aún más corta
 
-## DEV article (use `assets/training_curves.png` as cover)
+> HW8 de #mlzoomcamp hecho. Red chica en PyTorch para clasificar zumbidos,
+> corrida en CPU con todo fijado: seed 42, 10 épocas normales y 10 con
+> augmentation.
+>
+> Me re copó que el modelo devuelve un logit nomas y la pérdida le hace el
+> sigmoid adentro. Mirá las curvas: al principio sobreajusta, con augmentation
+> se acomoda. Ese era el punto del ejercicio.
+>
+> Código + métricas:
+> https://github.com/marcos-Nieves-24/machine-learning-zoomcamp/tree/feat/hw8-deep-learning/homework-8
+> #mlzoomcamp @AlexeyGrigorev @DataTalksClub
 
-Title: `HW8 of #mlzoomcamp: What a Deterministic PyTorch Run Taught Me About Overfitting`
+---
+
+## DEV — artículo (con `assets/training_curves.png` de portada)
+
+Título: `HW8 de #mlzoomcamp: cuando tu modelo sobreajusta y la augmentation lo,acomoda`
 
 Tags: `mlzoomcamp`, `machinelearning`, `pytorch`, `python`
 
 ```markdown
-For Module 8 of ML Zoomcamp I trained a small PyTorch binary classifier on
-curly vs straight hair images. The 2026 homework freezes almost everything:
-dataset, split, seed, architecture, transforms and evaluation procedure. The
-point is not to win a benchmark. It is to see why augmentation changes a
-model's behavior.
+Hice el módulo 8 de ML Zoomcamp y me pasó algo que valía la pena contar.
+Agarré un clasificador binario en PyTorch para distinguir zumbidos de abejas
+(curly vs straight) y lo corrí con el setup que fija el homework: dataset,
+split, arquitectura, semilla y transformaciones. Nada de inventar.
 
-![Loss and accuracy curves across 20 epochs](https://raw.githubusercontent.com/marcos-Nieves-24/machine-learning-zoomcamp/feat/hw8-deep-learning/homework-8/assets/training_curves.png)
+![Curvas de loss y accuracy](https://raw.githubusercontent.com/marcos-Nieves-24/machine-learning-zoomcamp/feat/hw8-deep-learning/homework-8/assets/training_curves.png)
 
-### The setup
+Primero entrené 10 épocas normales. El modelo aprendió rápido: train accuracy
+subió a 0.94. Pero en las 201 imágenes que nunca vio se quedó en ~0.65. O sea,
+memorizó el train. Y la loss de evaluación, en vez de bajar, subió. Clásico
+sobreajuste, y se ve en la gráfica.
 
-- CPU-only reference wheels: torch 2.9.0+cpu, torchvision 0.24.0+cpu
-- Seed 42, deterministic algorithms, num_workers=0, 2 threads
-- 800 train / 201 held-out images, fixed split, evaluation transform frozen
-- Model: Conv2d(3,32,k3) -> MaxPool2d(2) -> Linear(32*99*99,64) -> Linear(64,1)
-- One logit out, so `BCEWithLogitsLoss` (fused sigmoid + BCE, stable)
-- SGD lr=0.002, momentum=0.8, 10 epochs baseline then 10 augmented
+Después, sin tocar el modelo ni el optimizador, cambié solo el transform de
+train: rotaciones, recortes y flip horizontal. La evaluación quedó congelada.
+Train accuracy bajó a ~0.72 -no porque el modelo empeorara, sino porque las
+imágenes ahora venían rotadas y recortadas- y las dos curvas se acercaron.
 
-### The part that clicked
+Lo que me quedó:
+- El modelo devuelve un logit, no una probabilidad. `BCEWithLogitsLoss` junta
+  sigmoid y cross-entropy en una operación estable. Si le ponés sigmoid adentro
+  también, lo rompés sin darte cuenta.
+- "Poner seed 42" no alcanza. El loader shuffled necesita su propio generador,
+  `num_workers=0` y los threads fijos, sino las imágenes aumentadas cambian de
+  orden y los números se mueven.
+- No compararía 0.81 de train contra 0.72 de eval como si fuera antes/después.
+  Son conjuntos distintos. Lo que muestra la gráfica es el comportamiento, no
+  una mejora de accuracy.
 
-The model returns a logit, not a probability. `BCEWithLogitsLoss` combines
-sigmoid and cross-entropy in one numerically stable op, and you apply sigmoid
-only when computing predictions. Applying it inside the model as well would
-silently break training.
-
-Reproducibility turned out to be more than `seed = 42`. The shuffled loader
-needs its own generator, workers must be zero, and the thread count has to be
-fixed. Otherwise the augmented epochs reorder samples and the numbers move.
-
-### What the curves show
-
-During the baseline the model overfit: training accuracy climbed to ~0.94
-while evaluation accuracy stayed around ~0.65. The evaluation loss rose too,
-which is what overconfidence on unseen data looks like.
-
-After epoch 10 I replaced only the training transform with rotation, crop and
-horizontal flip. Same model, same optimizer, frozen evaluation. Training
-accuracy dropped to ~0.72 — not because the model got worse, but because the
-inputs got harder. The important thing is that the train and eval curves
-converged. Augmentation acted as a regularizer.
-
-The baseline median training accuracy was 0.81, and the mean evaluation
-accuracy over the last five augmented epochs was 0.72. Those two numbers come
-from different splits, so I will not present them as a before/after.
-
-### Reference
-
-Code, both history JSON files and the asset generator:
+Todo el código, los dos JSON con las 20 épocas y el script que genera las
+gráficas están acá:
 https://github.com/marcos-Nieves-24/machine-learning-zoomcamp/tree/feat/hw8-deep-learning/homework-8
 
 #mlzoomcamp @AlexeyGrigorev @DataTalksClub
