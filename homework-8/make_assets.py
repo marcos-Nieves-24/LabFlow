@@ -63,10 +63,11 @@ fig.suptitle(
     fontsize=15,
     fontweight="bold",
     color=INK,
+    y=0.975,
 )
 fig.text(
     0.5,
-    0.945,
+    0.922,
     "10 epochs baseline  |  augmentation applied after epoch 10, same model and optimizer",
     ha="center",
     fontsize=9,
@@ -97,7 +98,7 @@ axes[1].set_title("Accuracy", color=INK, fontsize=12, loc="left")
 axes[1].set_xlabel("epoch", color=MUTED)
 axes[1].legend(frameon=False, labelcolor=MUTED, loc="lower right")
 
-fig.tight_layout(rect=(0, 0, 1, 0.92))
+fig.tight_layout(rect=(0, 0, 1, 0.89))
 save(fig, "training_curves.png")
 
 # 2. Compact square summary for X/Instagram (4:5-ish, text drawn in matplotlib)
