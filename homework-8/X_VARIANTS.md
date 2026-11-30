@@ -32,7 +32,7 @@ same real facts. Pick one and I will prepare the final post with `assets/hw8_sum
 > My model also overfit until I made the inputs harder. https://github.com/marcos-Nieves-24/machine-learning-zoomcamp/tree/feat/hw8-deep-learning/homework-8
 > @AlexeyGrigorev @DataTalksClub
 
-## D - question hook (249)
+## D - question hook (249) - SELECTED
 
 > 0.94 train accuracy, 0.65 eval. What does that tell you? #mlzoomcamp
 >
